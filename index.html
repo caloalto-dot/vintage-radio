@@ -382,6 +382,12 @@ function showSelection(s, index) {
 }
 function chooseSong(s, index) {
   if (s !== session || !s.ids?.[index]) return;
+  cancelAdvance(s);
+  if (s.direct && s.player?.playVideoAt && s.player.getPlaylist?.()?.[index] === s.ids[index]) {
+    showSelection(s,index);
+    s.player.playVideoAt(index);
+    return;
+  }
   if (s.direct || !s.ready || !s.player.getPlaylist()?.length) {
     useDirect(s,index);
     return;
@@ -390,6 +396,7 @@ function chooseSong(s, index) {
   s.player.playVideoAt(index);
 }
 function stopController(s) {
+  cancelAdvance(s);
   clearTimeout(s.timer);
   clearTimeout(s.bufferTimer);
   clearInterval(s.poll);
@@ -401,6 +408,80 @@ function stopController(s) {
 function inControl(s) {
   return session === s && !s.direct;
 }
+// Give YouTube's native queue first chance to advance; never advance twice.
+function cancelAdvance(s) {
+  clearTimeout(s.advanceTimer);
+  s.advanceTimer = null;
+}
+function onTrackEnd(s, p) {
+  if (session !== s || s.player !== p || s.advanceTimer != null) return;
+  const at = p.getPlaylistIndex?.() ?? -1;
+  const count = p.getPlaylist?.()?.length || 0;
+  const next = at + 1;
+  if (at < 0 || next >= count) {
+    if (!s.direct) playerStatus(false,'YouTube · END');
+    hint('재생목록이 끝났습니다. 다시 들을 곡을 선택하세요.');
+    return;
+  }
+  if (!s.direct) playerStatus(false,'YouTube · NEXT');
+  hint('다음 곡으로 넘어갑니다.');
+  s.advanceTimer = setTimeout(() => {
+    s.advanceTimer = null;
+    if (session !== s || s.player !== p || p.getPlaylistIndex() !== at ||
+        p.getPlayerState() !== 0 || next >= (p.getPlaylist()?.length || 0)) return;
+    p.playVideoAt(next);
+  },900);
+}
+// The standalone iframe owns its queue even when iframe_api cannot load.
+// When available, use the API only for status, selection and stalled endings.
+function followDirect(s, frame) {
+  if (!window.YT?.Player || s !== session || frameBox.firstChild !== frame) return;
+  const connected = () => session === s && s.direct && frameBox.firstChild === frame;
+  function sync(p) {
+    if (!connected()) return;
+    const ids = p.getPlaylist?.() || [], at = p.getPlaylistIndex?.() ?? -1;
+    if (!ids.length || at < 0 || !ids[at]) return;
+    const data = p.getVideoData?.() || {};
+    if (data.video_id === ids[at] && data.title && !knownTitles.has(ids[at])) knownTitles.set(ids[at],data.title);
+    if (s.id) {
+      s.ids = ids;
+      songButtons(true);
+      showSelection(s,at);
+    } else {
+      const i = s.ids.indexOf(ids[at]);
+      if (i >= 0) showSelection(s,i);
+    }
+  }
+  try {
+    s.player = new YT.Player(frame,{events:{
+      onReady(e) {
+        if (!connected()) return;
+        const p = e.target;
+        s.player = p;
+        sync(p);
+        s.poll = setInterval(()=>sync(p),1000);
+      },
+      onStateChange(e) {
+        if (!connected()) return;
+        sync(e.target);
+        if (e.data === 0) { onTrackEnd(s,e.target); return; }
+        cancelAdvance(s);
+        if (e.data === 1) hint('목록 순서대로 재생합니다. 볼륨은 영상에서 조절하세요.');
+        if (e.data === 2) hint('영상의 ▶를 누르면 이어서 재생됩니다.');
+      },
+      onAutoplayBlocked() {
+        if (!connected()) return;
+        cancelAdvance(s);
+        hint('브라우저가 자동 재생을 막았습니다. 영상의 ▶를 눌러 주세요.',true);
+      },
+      onError() {
+        if (!connected()) return;
+        cancelAdvance(s);
+        hint('이 곡을 열 수 없습니다. 다음 곡을 선택하거나 YouTube ↗를 누르세요.',true);
+      }
+    }});
+  } catch { /* Native playlist still works without a controller. */ }
+}
 function useDirect(s, index = s.selected ?? 0, automatic = false) {
   if (s !== session) return;
   s.direct = true;
@@ -408,24 +489,32 @@ function useDirect(s, index = s.selected ?? 0, automatic = false) {
   const key = s.ids?.[index];
   showSelection(s,index);
   const options = new URLSearchParams({controls:1, playsinline:1, autoplay:0});
-  if (!key && s.id) options.set('list',s.id);
+  if (s.id) {
+    options.set('listType','playlist');
+    options.set('list',s.id);
+  } else if (key) options.set('playlist',s.ids.slice(index).join(','));
+  options.set('enablejsapi','1');
+  options.set('origin',location.origin);
   const frame = document.createElement('iframe');
+  frame.id = 'directEmbed'+(++frameNumber);
   frame.title = 'YouTube 직접 재생';
-  frame.allow = 'encrypted-media; picture-in-picture; fullscreen';
+  frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
   frame.allowFullscreen = true;
   frame.referrerPolicy = 'strict-origin-when-cross-origin';
   frame.src = 'https://www.youtube-nocookie.com/embed/' + (key || 'videoseries') + '?' + options;
   frameBox.replaceChildren(frame);
+  if (window.YT?.Player) followDirect(s,frame);
+  else if (apiLoad) apiLoad.then(()=>followDirect(s,frame)).catch(()=>{});
   playerStatus(false,'YouTube · DIRECT');
   songButtons(!!key);
   $('playSong').hidden = true;
   $('directMode').textContent = '다시 연결';
-  $('directMode').title = '다이얼과 연속 재생 다시 연결';
+  $('directMode').title = '다이얼 다시 연결';
   power.disabled = true;
   power.title = '직접 재생 중에는 영상에서 볼륨을 조절하세요.';
   power.setAttribute('aria-label',power.title);
   hint((automatic ? '연결 지연으로 직접 재생으로 전환했습니다. ' : '') +
-       '영상에서 ▶를 눌러 주세요. 화면이 비면 YouTube ↗를 누르세요.');
+       '영상의 ▶를 누르면 선택한 곡부터 순서대로 재생됩니다.');
 }
 $('directMode').onclick = () => {
   const s = session;
@@ -456,6 +545,7 @@ function nowPlaying(s) {
 }
 function playerProblem(s,msg) {
   if (!inControl(s)) return;
+  cancelAdvance(s);
   clearTimeout(s.timer);
   clearTimeout(s.bufferTimer);
   playerStatus(false,'YouTube · 재생 확인');
@@ -470,7 +560,7 @@ async function mountList(id,play = true,resumeId = null) {
   s.ids = sameList || (demo ? sampleTracks : id === retroId ? [...retroTitles.keys()] : []);
   $('directMode').hidden = $('openList').hidden = false;
   $('directMode').textContent = '직접 재생';
-  $('directMode').title = '선택한 한 곡을 YouTube 기본 플레이어에서 열기';
+  $('directMode').title = '선택한 곡부터 YouTube 기본 플레이어로 연속 재생';
   setStation($('listName').textContent);
   showSelection(s,Math.max(0,s.ids.indexOf(resumeId)));
   songButtons(!!s.ids.length);
@@ -521,11 +611,13 @@ async function mountList(id,play = true,resumeId = null) {
         if (!inControl(s) || !s.ready) return;
         nowPlaying(s);
         clearTimeout(s.bufferTimer);
+        if (e.data === 0) { onTrackEnd(s,s.player); return; }
+        cancelAdvance(s);
         if (e.data === 1) {
           playerStatus(true,'● YouTube');
           hint(demo ? 'Mary Jane · 츠노다 히로, 켄 나오코, 시마즈 아야' : '왼쪽 다이얼은 재생과 볼륨, 오른쪽은 다음 곡입니다.');
-        } else if (e.data === 2 || e.data === 0) {
-          playerStatus(false,e.data === 0 ? 'YouTube · END' : 'YouTube · PAUSE');
+        } else if (e.data === 2) {
+          playerStatus(false,'YouTube · PAUSE');
           hint('왼쪽 다이얼이나 재생 버튼을 누르면 다시 재생됩니다.');
         } else if (e.data === 3) {
           playerStatus(false,'YouTube · BUFFERING');
@@ -540,6 +632,7 @@ async function mountList(id,play = true,resumeId = null) {
       },
       onAutoplayBlocked() {
         if (!inControl(s)) return;
+        cancelAdvance(s);
         playerStatus(false,'YouTube · READY');
         hint('자동 재생이 차단됐어요. 영상의 ▶ 버튼을 눌러 주세요.');
       },
@@ -595,11 +688,12 @@ function leaveList() {
 function toggleSong() {
   if (!session) { listInput.focus(); return; }
   if (!session.ready) { useDirect(session); return; }
+  cancelAdvance(session);
   const p = session.player;
   if (p.getPlayerState() === 1 || p.getPlayerState() === 3) p.pauseVideo();
   else {
     if (volume > 0 && p.isMuted()) p.unMute();
-    if (p.getPlayerState() === 0) p.playVideoAt(0);
+    if (p.getPlayerState() === 0) stepSong(1);
     else p.playVideo();
   }
 }
