@@ -209,6 +209,7 @@ function closePlayer() {
   session = null;
   if (old) {
     clearTimeout(old.timer);
+    clearTimeout(old.bufferTimer);
     clearInterval(old.poll);
     try { old.player?.destroy(); } catch {}
   }
@@ -229,6 +230,7 @@ function nowPlaying(s) {
   const pos = p.getPlaylistIndex?.() ?? -1;
   const count = p.getPlaylist?.()?.length || 0;
   const data = p.getVideoData?.() || {};
+  if (!s.id && sampleTracks.includes(data.video_id)) $('openList').href = 'https://www.youtube.com/watch?v=' + data.video_id;
   const title = data.title || (s.id ? 'YouTube Playlist' : 'Mary Jane');
   setStation((pos >= 0 && count ? (pos+1)+' / '+count+'  |  ' : '') + title);
   r.style.setProperty('--pos', (8 + 84*Math.max(pos,0)/Math.max(1,count-1))+'%');
@@ -240,6 +242,7 @@ function nowPlaying(s) {
 function playerProblem(s,msg) {
   if (session !== s) return;
   clearTimeout(s.timer);
+  clearTimeout(s.bufferTimer);
   playerStatus(false,'YouTube · 재생 확인');
   hint(msg,true);
 }
@@ -260,7 +263,7 @@ async function mountList(id) {
   }
   const src = new URL('https://www.youtube.com/embed/'+(demo ? sampleTracks[0] : 'videoseries'));
   const vars = {enablejsapi:1,origin:location.origin,playsinline:1,controls:1};
-  if (demo) vars.playlist = sampleTracks.slice(1).join(',');
+  if (demo) vars.playlist = sampleTracks.join(',');
   else vars.list = id;
   src.search = new URLSearchParams(vars);
   const frame = document.createElement('iframe');
@@ -298,13 +301,22 @@ async function mountList(id) {
       onStateChange(e) {
         if (session !== s || !s.ready) return;
         nowPlaying(s);
+        clearTimeout(s.bufferTimer);
         if (e.data === 1) {
           playerStatus(true,'● YouTube');
           hint(demo ? 'Mary Jane · 츠노다 히로, 켄 나오코, 시마즈 아야' : '왼쪽 다이얼은 재생과 볼륨, 오른쪽은 다음 곡입니다.');
         } else if (e.data === 2 || e.data === 0) {
           playerStatus(false,e.data === 0 ? 'YouTube · END' : 'YouTube · PAUSE');
           hint('왼쪽 다이얼이나 재생 버튼을 누르면 다시 재생됩니다.');
-        } else if (e.data === 3) $('status').textContent='YouTube · BUFFERING';
+        } else if (e.data === 3) {
+          $('status').textContent = 'YouTube · BUFFERING';
+          hint('곡을 불러오는 중입니다.');
+          s.bufferTimer = setTimeout(() => {
+            if (session === s && s.player.getPlayerState() === 3) {
+              hint('로딩이 길어지고 있어요. 다음 곡을 선택하거나 YouTube에서 직접 들어 보세요.',true);
+            }
+          },12000);
+        }
       },
       onAutoplayBlocked() {
         if (session !== s) return;
