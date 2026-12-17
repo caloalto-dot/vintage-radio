@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Vintage Radio",
+  "short_name": "Vintage Radio",
+  "description": "JP, Oldies, X-mas 라디오와 YouTube 재생목록을 빈티지 라디오로 즐겨 보세요.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080603",
+  "theme_color": "#080603",
+  "categories": ["music", "entertainment"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

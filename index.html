@@ -1,4 +1,11 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vintage Radio · JP / Oldies / X-mas / Playlist</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lobster&display=swap"><style>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080603">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="Vintage Radio">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Vintage Radio · JP / Oldies / X-mas / Playlist</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lobster&display=swap"><style>
 *{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#e4d9ca;padding:12px}.radio{position:relative;width:min(100%,749px,calc((100dvh - 24px)*1.10147));aspect-ratio:749/680;container-type:inline-size;filter:drop-shadow(0 12px 15px #59402b45)}.photo{width:100%;height:100%;display:block;border-radius:10% / 11%}.dial{position:absolute;top:67.1%;width:12%;aspect-ratio:1;border:0;border-radius:50%;background:transparent;cursor:pointer;padding:0;touch-action:manipulation}.power{left:13.7%}.tune{left:73.2%}.dial:focus-visible{outline:3px solid #fff4ae;outline-offset:3px}.dial:active{background:#3d220a30}.dial:after{content:'';position:absolute;inset:12%;border-radius:50%;border:1px solid transparent;transition:transform .3s}.on .power:after{box-shadow:0 0 10px #ffda85aa}.tune:after{border-top:3px solid #805523;transform:rotate(var(--angle,0deg))}.screen{position:absolute;left:28.7%;top:67.6%;width:41.5%;height:11.3%;overflow:hidden;border:1px solid #5b3c16;background:linear-gradient(100deg,#8c6b32,#b49550,#8c6b32);color:#2e210e;text-align:center;font-family:Georgia,serif;display:flex;flex-direction:column;justify-content:space-between;padding:0.65cqw 1cqw;box-shadow:inset 0 0 12px #35200b88;transition:background .3s,box-shadow .3s}.on .screen{background:radial-gradient(ellipse,#ffe6a1,#eab34d 65%,#b57423);box-shadow:0 0 17px #ffbd55b0,inset 0 0 9px #fff2b5}.station{font-size:2.05cqw;font-weight:bold;line-height:1.05;z-index:2}.scale{position:relative;height:2.1cqw;background:repeating-linear-gradient(90deg,#674519 0 1px,transparent 1px 3.3%);border-bottom:1px solid #674519;margin:0 2%}.needle{position:absolute;left:var(--pos,8%);top:-.3cqw;bottom:-.4cqw;width:2px;background:#fff3c7;box-shadow:0 0 3px #fff;transition:left .35s}.status{font: bold 1.3cqw system-ui;letter-spacing:.09em}.brand{position:absolute;top:56%;left:35%;width:30%;text-align:center;color:#f4e3b5;font:bold italic 2.5cqw Georgia;text-shadow:1px 1px 2px #38200b;background:linear-gradient(#805124,#4d2b14);border:1px solid #b18a4b;border-radius:3px;padding:.4cqw}.on .brand{color:#ffe3a1}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
  .meters{position:absolute;left:12%;top:12%;width:76%;height:42%;display:flex;gap:3%;align-items:center}.meter{width:48.5%;background:linear-gradient(#352719,#15110c);border:2px solid #725332;border-radius:5%;padding:2%;box-shadow:0 3px 8px #0009}.meter svg{display:block;width:100%;height:auto;background:radial-gradient(ellipse,#d8c49a,#a58a58);border-radius:3%;box-shadow:inset 0 0 12px #3c2819}.on .meter svg{background:radial-gradient(ellipse,#fff0bf,#e4ad57);box-shadow:0 0 12px #ffb94c88,inset 0 0 12px #8e582e}.meter text{font-family:Georgia,serif;fill:#35251b}.meter .red{fill:#a32218}.meter .needleVU{stroke:#231b14;stroke-width:1.8;stroke-linecap:round}.meter .hub{fill:#35271c}
 body{padding:0;background:#080603}.radio{width:min(100vw,calc(100dvh * 1000 / 630));aspect-ratio:1000/630;filter:none}.photo{border-radius:0}.meters{left:8%;top:13.5%;width:84%;height:38%;gap:3%;justify-content:center}.meter{width:44%;padding:1.2%;height:100%;display:flex;align-items:center}.meter svg{height:100%;width:100%}.brand{display:none}.dial{top:59.5%;width:14%;}.power{left:10.7%}.tune{left:75.4%}.screen{left:27.5%;top:61.2%;width:45.3%;height:11.5%;padding:.3cqw 1cqw}.station{font-size:2.05cqw}.scale{height:1.4cqw}.status{font-size:1.25cqw}.bands{position:absolute;left:42.8%;top:76.3%;width:14.5%;height:4.8%;display:flex;gap:2%;}.bands button{flex:1;min-width:0;padding:0;border:1px solid #66533d;border-radius:2px;background:linear-gradient(#f1e5cc,#b5a38a);color:#352519;font:bold 1.25cqw Arial;cursor:pointer;box-shadow:0 2px 3px #0009}.bands button[aria-pressed=true]{background:linear-gradient(#ffe9ae,#d9a65d);box-shadow:0 0 8px #ffcf70,inset 0 1px 3px #67451e}.bands button:focus-visible{outline:2px solid white}
@@ -739,4 +746,19 @@ if (location.hash === '#retro') {
   enterList(false);
   history.replaceState(null,'',location.pathname+location.search);
 }
-</script></html>
+</script>
+<aside id="offlineNotice" role="status" hidden style="position:fixed;z-index:50;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:95vw;text-align:center;background:#382315;color:#ffe2ad;border:1px solid #996633;border-radius:12px;font:14px/1.5 system-ui;padding:7px 15px;pointer-events:none">오프라인 상태입니다. 재생하려면 인터넷에 연결해 주세요.</aside>
+<script>
+(() => {
+  const notice = document.getElementById('offlineNotice');
+  function showNetworkState() { notice.hidden = navigator.onLine; }
+  window.addEventListener('online', showNetworkState);
+  window.addEventListener('offline', showNetworkState);
+  showNetworkState();
+  if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('./sw.js', {scope:'./', updateViaCache:'none'})
+      .catch(error => console.warn('Vintage Radio offline support unavailable', error));
+  }
+})();
+</script>
+</html>
